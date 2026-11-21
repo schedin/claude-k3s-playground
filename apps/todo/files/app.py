@@ -24,6 +24,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def log_message(self, fmt, *args):
+        if "/healthz" in fmt % args:
+            return
         print(self.address_string(), fmt % args, flush=True)
 
 
