@@ -54,10 +54,10 @@ if ! grep -q restrict_oom_score_adj $CTD/config.toml; then
   grep -q restrict_oom_score_adj $CTD/config.toml.tmpl || die "kunde inte patcha containerd-mallen (sektionsnamnet ändrat?)"
   stop_k3s
   start_k3s
-  sleep 10
 fi
 
-for _ in $(seq 60); do kubectl get nodes 2>/dev/null | grep -q ' Ready' && break; sleep 3; done
+for _ in $(seq 120); do kubectl get nodes 2>/dev/null | grep -q ' Ready' && break; sleep 1; done
 kubectl get nodes 2>/dev/null | grep -q ' Ready' || die "noden blev aldrig Ready, se /var/log/k3s/server.log"
+for _ in $(seq 120); do kubectl -n kube-system get deploy coredns >/dev/null 2>&1 && break; sleep 1; done
 kubectl -n kube-system rollout status deploy/coredns --timeout=180s
 kubectl get nodes
