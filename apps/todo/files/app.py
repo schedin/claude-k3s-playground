@@ -17,6 +17,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):  # webbläsaren rapporterar GUI-händelser hit
+        n = int(self.headers.get("Content-Length") or 0)
+        print("GUI:", self.rfile.read(n).decode(errors="replace"), flush=True)
+        self.send_response(204)
+        self.end_headers()
+
+    def log_message(self, fmt, *args):
+        print(self.address_string(), fmt % args, flush=True)
+
 
 print("Lyssnar på :8080", flush=True)
 ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()

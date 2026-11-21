@@ -22,6 +22,7 @@
 <ul id="list"></ul>
 <script>
 const $ = id => document.getElementById(id);
+const log = msg => fetch('/log', {method: 'POST', body: msg, keepalive: true}).catch(() => {});
 let todos = JSON.parse(localStorage.getItem('todos') || '[{"text":"Visa ArgoCD","done":true},{"text":"Ändra koden i files/","done":false}]');
 function render() {
   localStorage.setItem('todos', JSON.stringify(todos));
@@ -31,10 +32,10 @@ function render() {
     li.className = t.done ? 'done' : '';
     const s = document.createElement('span');
     s.textContent = t.text;
-    s.onclick = () => { t.done = !t.done; render(); };
+    s.onclick = () => { log((t.done ? 'Avmarkerade: ' : 'Markerade klar: ') + t.text); t.done = !t.done; render(); };
     const b = document.createElement('button');
     b.textContent = '✕';
-    b.onclick = () => { todos.splice(i, 1); render(); };
+    b.onclick = () => { log('Tog bort: ' + t.text); todos.splice(i, 1); render(); };
     li.append(s, b);
     $('list').append(li);
   });
@@ -42,10 +43,12 @@ function render() {
 $('f').onsubmit = e => {
   e.preventDefault();
   if (!$('t').value.trim()) return;
+  log('Lade till: ' + $('t').value.trim());
   todos.push({text: $('t').value.trim(), done: false});
   $('t').value = '';
   render();
 };
+log('Sidan laddades, ' + todos.length + ' uppgifter');
 render();
 </script>
 </body>
