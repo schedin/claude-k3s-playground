@@ -22,30 +22,31 @@
 <ul id="list"></ul>
 <script>
 const $ = id => document.getElementById(id);
-async function load() {
-  const todos = await (await fetch('/api/todos')).json();
+let todos = JSON.parse(localStorage.getItem('todos') || '[{"text":"Visa ArgoCD","done":true},{"text":"Ändra koden i files/","done":false}]');
+function render() {
+  localStorage.setItem('todos', JSON.stringify(todos));
   $('list').innerHTML = '';
-  for (const t of todos) {
+  todos.forEach((t, i) => {
     const li = document.createElement('li');
     li.className = t.done ? 'done' : '';
     const s = document.createElement('span');
     s.textContent = t.text;
-    s.onclick = async () => { await fetch('/api/todos/' + t.id, {method: 'PUT'}); load(); };
+    s.onclick = () => { t.done = !t.done; render(); };
     const b = document.createElement('button');
     b.textContent = '✕';
-    b.onclick = async () => { await fetch('/api/todos/' + t.id, {method: 'DELETE'}); load(); };
+    b.onclick = () => { todos.splice(i, 1); render(); };
     li.append(s, b);
     $('list').append(li);
-  }
+  });
 }
-$('f').onsubmit = async e => {
+$('f').onsubmit = e => {
   e.preventDefault();
   if (!$('t').value.trim()) return;
-  await fetch('/api/todos', {method: 'POST', body: JSON.stringify({text: $('t').value})});
+  todos.push({text: $('t').value.trim(), done: false});
   $('t').value = '';
-  load();
+  render();
 };
-load();
+render();
 </script>
 </body>
 </html>
