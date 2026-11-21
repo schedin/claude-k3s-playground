@@ -1,0 +1,5 @@
+apiVersion: v2
+name: todo
+description: Demo-app (TODO-lista i Python) vars kod ligger i files/ och monteras via ConfigMap
+version: 0.1.0
+appVersion: "1.0"

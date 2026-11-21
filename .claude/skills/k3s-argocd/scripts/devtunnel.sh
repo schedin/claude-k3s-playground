@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Microsoft Dev Tunnels framför ArgoCD (NodePort 30080) och apparna (t.ex. hello på 30081).
 # Varje port får en egen URL: https://<id>-<port>.<region>.devtunnels.ms
-# Portlista: DEVTUNNEL_PORTS (standard "30080 30081"). Första porten är ArgoCD.
+# Portlista: DEVTUNNEL_PORTS (standard "30080 30081 30082"). Första porten är ArgoCD.
 #   devtunnel.sh install - installerar bara CLI:t (används av up.sh i bakgrunden).
 #   devtunnel.sh login   - startar inloggning med enhetskod (Microsoft-konto) i bakgrunden,
 #                          skriver ut URL + kod som användaren ska ange. GitHub-inloggning
@@ -12,7 +12,7 @@
 #   devtunnel.sh status  - visar inloggning, tunnel och om hosting kör.
 source "$(dirname "$0")/lib.sh"
 LABEL=k3s-argocd
-read -r -a PORTS <<< "${DEVTUNNEL_PORTS:-30080 30081}"
+read -r -a PORTS <<< "${DEVTUNNEL_PORTS:-30080 30081 30082}"
 PORT=${PORTS[0]}
 
 install_cli() {

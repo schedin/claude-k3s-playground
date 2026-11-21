@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  body { font: 20px system-ui, sans-serif; max-width: 640px; margin: 3rem auto; padding: 0 1rem; }
+  h1 { margin-bottom: 1rem; }
+  form { display: flex; gap: .5rem; margin-bottom: 1rem; }
+  input { flex: 1; font: inherit; padding: .4rem; }
+  button { font: inherit; cursor: pointer; }
+  li { display: flex; gap: .6rem; align-items: center; padding: .4rem 0; }
+  li span { flex: 1; cursor: pointer; }
+  li.done span { text-decoration: line-through; opacity: .5; }
+  ul { list-style: none; padding: 0; }
+</style>
+</head>
+<body>
+<h1>__TITLE__</h1>
+<form id="f"><input id="t" placeholder="Ny uppgift…" autofocus><button>Lägg till</button></form>
+<ul id="list"></ul>
+<script>
+const $ = id => document.getElementById(id);
+async function load() {
+  const todos = await (await fetch('/api/todos')).json();
+  $('list').innerHTML = '';
+  for (const t of todos) {
+    const li = document.createElement('li');
+    li.className = t.done ? 'done' : '';
+    const s = document.createElement('span');
+    s.textContent = t.text;
+    s.onclick = async () => { await fetch('/api/todos/' + t.id, {method: 'PUT'}); load(); };
+    const b = document.createElement('button');
+    b.textContent = '✕';
+    b.onclick = async () => { await fetch('/api/todos/' + t.id, {method: 'DELETE'}); load(); };
+    li.append(s, b);
+    $('list').append(li);
+  }
+}
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  if (!$('t').value.trim()) return;
+  await fetch('/api/todos', {method: 'POST', body: JSON.stringify({text: $('t').value})});
+  $('t').value = '';
+  load();
+};
+load();
+</script>
+</body>
+</html>

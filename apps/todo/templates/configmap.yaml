@@ -1,0 +1,11 @@
+# All kod i files/ blir filer i /app. Ändras något här ändras checksum-annotationen
+# i Deployment och podden rullas direkt (ingen vänta på ConfigMap-propagering).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-code
+data:
+{{- range $path, $_ := .Files.Glob "files/*" }}
+  {{ base $path }}: |
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}

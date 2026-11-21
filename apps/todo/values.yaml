@@ -1,0 +1,4 @@
+image: python:3.15-alpine
+replicas: 1
+nodePort: 30082
+title: TODO-demo
