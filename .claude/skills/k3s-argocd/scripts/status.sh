@@ -14,5 +14,5 @@ elif pgrep -f relay.py >/dev/null; then
   if grep -q -- "-> $(proxy_port)\$" $STATE/relay.log 2>/dev/null; then ok "GitHub: relay -> $(proxy_port)"
   else bad "relay pekar på gammal proxyport -> $S/start-relay.sh"; fi
 else bad "GitHub-åtkomst (ingen token, ingen relay) -> $S/setup-argocd.sh"; fi
-if pgrep -f 'devtunnel host' >/dev/null; then ok "devtunnel: $(cat $STATE/devtunnel-url 2>/dev/null)"; else bad "devtunnel -> $S/devtunnel.sh host"; fi
+if pgrep -f 'devtunnel host' >/dev/null; then ok "devtunnel: $(tr "\n" " " < $STATE/devtunnel-urls 2>/dev/null)"; else bad "devtunnel -> $S/devtunnel.sh host"; fi
 kubectl -n argocd get applications -o custom-columns='  APP:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status' 2>/dev/null

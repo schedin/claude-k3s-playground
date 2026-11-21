@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Microsoft Dev Tunnels framför ArgoCD (NodePort 30080).
+# Microsoft Dev Tunnels framför ArgoCD (NodePort 30080) och apparna (t.ex. hello på 30081).
+# Varje port får en egen URL: https://<id>-<port>.<region>.devtunnels.ms
+# Portlista: DEVTUNNEL_PORTS (standard "30080 30081"). Första porten är ArgoCD.
 #   devtunnel.sh login   - startar inloggning med enhetskod (Microsoft-konto) i bakgrunden,
 #                          skriver ut URL + kod som användaren ska ange. GitHub-inloggning
 #                          blockeras av sessionens proxy, använd inte -g.
@@ -9,7 +11,8 @@
 #   devtunnel.sh status  - visar inloggning, tunnel och om hosting kör.
 source "$(dirname "$0")/lib.sh"
 LABEL=k3s-argocd
-PORT=30080
+read -r -a PORTS <<< "${DEVTUNNEL_PORTS:-30080 30081}"
+PORT=${PORTS[0]}
 
 install_cli() {
   command -v devtunnel >/dev/null && return
@@ -41,21 +44,29 @@ case "${1:-}" in
       devtunnel create --labels "$LABEL" --description "ArgoCD i k3s (Claude Code)" -e 30d >/dev/null
       ID=$(tunnel_id); [[ -n "$ID" ]] || die "kunde inte skapa tunnel"
     fi
-    devtunnel port show "$ID" -p $PORT >/dev/null 2>&1 || devtunnel port create "$ID" -p $PORT --protocol http >/dev/null
+    for p in "${PORTS[@]}"; do
+      devtunnel port show "$ID" -p "$p" >/dev/null 2>&1 || devtunnel port create "$ID" -p "$p" --protocol http >/dev/null
+    done
     pkill -f 'devtunnel host' || true; sleep 1
     setsid nohup devtunnel host "$ID" > $STATE/devtunnel-host.log 2>&1 < /dev/null &
     for _ in $(seq 30); do grep -q 'Ready to accept connections' $STATE/devtunnel-host.log && break; sleep 1; done
     cat $STATE/devtunnel-host.log
     grep -q 'Ready to accept connections' $STATE/devtunnel-host.log || die "tunneln kom inte upp"
-    URL=$(grep -oE 'https://[a-z0-9-]+-'$PORT'\.[a-z0-9.]+devtunnels\.ms' $STATE/devtunnel-host.log | grep -v inspect | head -1)
-    echo "$URL" > $STATE/devtunnel-url
-    CODE=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$URL/api/version" || true)
-    echo; echo "URL: $URL   (anonymt anrop gav HTTP $CODE; 302 = kräver Microsoft-inloggning, som väntat)"
+    : > $STATE/devtunnel-urls
+    for p in "${PORTS[@]}"; do
+      U=$(grep -oE "https://[a-z0-9-]+-$p\.[a-z0-9.]+devtunnels\.ms" $STATE/devtunnel-host.log | grep -v inspect | head -1)
+      [[ -n "$U" ]] || { warn "ingen URL för port $p i loggen"; continue; }
+      echo "$p $U" >> $STATE/devtunnel-urls
+      CODE=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$U/" || true)
+      echo "port $p: $U   (anonymt: HTTP $CODE; 302 = kräver Microsoft-inloggning, som väntat)"
+    done
+    head -1 $STATE/devtunnel-urls | awk '{print $2}' > $STATE/devtunnel-url
     ;;
   status)
     install_cli
     devtunnel user show 2>&1 | head -1
-    echo "tunnel: $(tunnel_id)  url: $(cat $STATE/devtunnel-url 2>/dev/null || echo -)"
+    echo "tunnel: $(tunnel_id)"
+    cat $STATE/devtunnel-urls 2>/dev/null | sed 's/^/  port /' || true
     pgrep -f 'devtunnel host' >/dev/null && echo "hosting: kör" || echo "hosting: kör INTE (starta: $0 host)"
     ;;
   *) echo "användning: $0 login|host|status"; exit 2 ;;

@@ -25,9 +25,10 @@ Kör från repots rot. Ge kommandona generös timeout (5–10 min).
    - Använd inte GitHub-inloggning (`-g`): sessionens proxy blockerar `github.com/login/device/code` med 403.
 5. **Tunnel:** `bash .claude/skills/k3s-argocd/scripts/devtunnel.sh host`
    - Återanvänder användarens privata tunnel med etiketten `k3s-argocd`, eller skapar en. URL:en är densamma mellan sessioner.
+   - Varje port i `DEVTUNNEL_PORTS` (standard `30080 30081`) får en egen URL, `https://<id>-<port>.<region>.devtunnels.ms`. 30080 är ArgoCD och 30081 är exempelappen `hello`.
    - Ett anonymt anrop ska ge 302 (kräver Microsoft-inloggning).
 6. **Till användaren:**
-   - Ge tunnel-URL:en. Användaren loggar först in med Microsoft i webbläsaren och sedan i ArgoCD som `admin`.
+   - Ge tunnel-URL:erna, som också finns i `/root/k3s-argocd/devtunnel-urls`. Användaren loggar först in med Microsoft i webbläsaren och sedan i ArgoCD som `admin`.
    - **Admin-lösenordet:** kopiera `/root/k3s-argocd/argocd-admin-password` till sessionens scratchpad-katalog och ge den fullständiga sökvägen. Användaren kan inte öppna `/root` i appen. Skriv inte lösenordet i chatten om hen inte ber om det.
 
 ## GitHub-åtkomst för ArgoCD
@@ -58,3 +59,5 @@ Lägg aldrig in token i repot eller i chatten. Be inte användaren klistra in de
 ## Lägga till fler appar
 
 Lägg Kubernetes-manifest under `apps/<namn>/` och en Application i `argocd/<namn>.yaml`. Använd `argocd/hello.yaml` som mall, med `repoURL: __REPO_URL__`. Pusha till `main` och kör `setup-argocd.sh` igen, eller `kubectl apply` av den nya Application-filen med URL:en ersatt.
+
+För att nå appen i webbläsaren: ge dess Service en egen NodePort, till exempel 30082, och kör `DEVTUNNEL_PORTS="30080 30081 30082" bash .claude/skills/k3s-argocd/scripts/devtunnel.sh host`. Lägg gärna till porten i standardlistan i `devtunnel.sh`.
