@@ -15,16 +15,26 @@
   li.done span { text-decoration: line-through; opacity: .5; }
   li input.edit { flex: 1; }
   ul { list-style: none; padding: 0; }
+  #err { color: #fff; background: #c0392b; padding: .5rem .8rem; border-radius: 4px; margin-bottom: 1rem; }
+  #err:empty { display: none; }
 </style>
 </head>
 <body>
 <h1>__TITLE__</h1>
 <form id="f"><input id="t" placeholder="Ny uppgift…" autofocus><button>Lägg till</button></form>
+<div id="err" role="alert"></div>
 <ul id="list"></ul>
 <script>
 const $ = id => document.getElementById(id);
 const log = msg => fetch('/log', {method: 'POST', body: msg, keepalive: true}).catch(() => {});
 let todos = JSON.parse(localStorage.getItem('todos') || '[{"text":"Visa ArgoCD","done":true},{"text":"Ändra koden i files/","done":false}]');
+// MEDVETET FEL (demo): texten "123" ger ett felmeddelande. Ta bort för att "laga" appen.
+function invalid(text) {
+  if (text !== '123') { $('err').textContent = ''; return false; }
+  $('err').textContent = 'Fel: kunde inte spara uppgiften "123" (internt fel)';
+  log('FEL: försökte spara "123"');
+  return true;
+}
 function render() {
   localStorage.setItem('todos', JSON.stringify(todos));
   $('list').innerHTML = '';
@@ -61,12 +71,13 @@ function startEdit(li, t) {
     if (finished) return;
     finished = true;
     const v = inp.value.trim();
+    if (save && v && v !== t.text && invalid(v)) { finished = false; return; }
     if (save && v && v !== t.text) { log('Ändrade: ' + t.text + ' -> ' + v); t.text = v; }
     render();
   };
   inp.onkeydown = ev => {
     if (ev.key === 'Enter') finish(true);
-    else if (ev.key === 'Escape') finish(false);
+    else if (ev.key === 'Escape') { $('err').textContent = ''; finish(false); }
   };
   inp.onblur = () => finish(true);
   li.replaceChildren(inp);
@@ -76,6 +87,7 @@ function startEdit(li, t) {
 $('f').onsubmit = e => {
   e.preventDefault();
   if (!$('t').value.trim()) return;
+  if (invalid($('t').value.trim())) return;
   log('Lade till: ' + $('t').value.trim());
   todos.push({text: $('t').value.trim(), done: false});
   $('t').value = '';
