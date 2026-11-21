@@ -13,6 +13,7 @@
   li { display: flex; gap: .6rem; align-items: center; padding: .4rem 0; }
   li span { flex: 1; cursor: pointer; }
   li.done span { text-decoration: line-through; opacity: .5; }
+  li input.edit { flex: 1; }
   ul { list-style: none; padding: 0; }
 </style>
 </head>
@@ -32,13 +33,45 @@ function render() {
     li.className = t.done ? 'done' : '';
     const s = document.createElement('span');
     s.textContent = t.text;
-    s.onclick = () => { log((t.done ? 'Avmarkerade: ' : 'Markerade klar: ') + t.text); t.done = !t.done; render(); };
+    let clickTimer;
+    s.onclick = () => {  // vänta lite så att ett dubbelklick (redigera) inte också bockar av
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => { log((t.done ? 'Avmarkerade: ' : 'Markerade klar: ') + t.text); t.done = !t.done; render(); }, 250);
+    };
+    s.title = 'Klicka för att bocka av, dubbelklicka för att redigera';
+    s.ondblclick = () => { clearTimeout(clickTimer); startEdit(li, t); };
+    const e = document.createElement('button');
+    e.textContent = '✎';
+    e.title = 'Redigera';
+    e.onclick = () => startEdit(li, t);
     const b = document.createElement('button');
     b.textContent = '✕';
+    b.title = 'Ta bort';
     b.onclick = () => { log('Tog bort: ' + t.text); todos.splice(i, 1); render(); };
-    li.append(s, b);
+    li.append(s, e, b);
     $('list').append(li);
   });
+}
+function startEdit(li, t) {
+  const inp = document.createElement('input');
+  inp.className = 'edit';
+  inp.value = t.text;
+  let finished = false;
+  const finish = save => {
+    if (finished) return;
+    finished = true;
+    const v = inp.value.trim();
+    if (save && v && v !== t.text) { log('Ändrade: ' + t.text + ' -> ' + v); t.text = v; }
+    render();
+  };
+  inp.onkeydown = ev => {
+    if (ev.key === 'Enter') finish(true);
+    else if (ev.key === 'Escape') finish(false);
+  };
+  inp.onblur = () => finish(true);
+  li.replaceChildren(inp);
+  inp.focus();
+  inp.select();
 }
 $('f').onsubmit = e => {
   e.preventDefault();
