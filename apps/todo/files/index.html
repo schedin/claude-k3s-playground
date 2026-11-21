@@ -32,7 +32,8 @@ let todos = JSON.parse(localStorage.getItem('todos') || '[{"text":"Visa ArgoCD",
 function invalid(text) {
   if (text !== '123') { $('err').textContent = ''; return false; }
   $('err').textContent = 'Fel: kunde inte spara uppgiften "123" (internt fel)';
-  log('FEL: försökte spara "123"');
+  log('FEL: SaveError: uppgiften kunde inte sparas: text="' + text + '" (len=' + text.length +
+      ', todos=' + todos.length + ') avvisades av valideringen i invalid() i index.html');
   return true;
 }
 function render() {
